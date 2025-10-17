@@ -1,0 +1,105 @@
+import React, { useState, useEffect } from "react";
+
+export default function ToDoList() {
+  const [task, setTask] = useState("");
+  const [todos, setTodos] = useState(() => {
+    try {
+      const saved = localStorage.getItem("todo_app_list");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem("todo_app_list", JSON.stringify(todos));
+  }, [todos]);
+
+  function handleAdd() {
+    const trimmed = task.trim();
+    if (!trimmed) return;
+
+    const newItem = {
+      id: Date.now(),
+      text: trimmed,
+      done: false,
+    };
+
+    setTodos((prev) => [newItem, ...prev]);
+    setTask("");
+  }
+
+  function handleToggle(id) {
+    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+  }
+
+  function handleDelete(id) {
+    setTodos((prev) => prev.filter((t) => t.id !== id));
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "Enter") handleAdd();
+  }
+
+  return (
+    <div className="min-h-screen flex items-start justify-center bg-slate-50 p-6">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-md p-6">
+        <h1 className="text-2xl font-semibold mb-4">To‑Do List</h1>
+
+        <div className="flex gap-2 mb-4">
+          <input
+            type="text"
+            value={task}
+            onChange={(e) => setTask(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Add a new task..."
+            className="flex-1 border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-300"
+          />
+          <button
+            onClick={handleAdd}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-lg shadow-sm hover:bg-indigo-700"
+          >
+            Add
+          </button>
+        </div>
+
+        <ul className="space-y-2">
+          {todos.length === 0 ? (
+            <li className="text-sm text-slate-500">No tasks yet — add one above.</li>
+          ) : (
+            todos.map((todo) => (
+              <li
+                key={todo.id}
+                className="flex items-center justify-between bg-slate-50 p-3 rounded-lg"
+              >
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={todo.done}
+                    onChange={() => handleToggle(todo.id)}
+                    className="w-4 h-4"
+                  />
+                  <span className={`select-none ${todo.done ? "line-through text-slate-400" : ""}`}>
+                    {todo.text}
+                  </span>
+                </label>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleDelete(todo.id)}
+                    aria-label={`Delete ${todo.text}`}
+                    className="text-sm px-2 py-1 rounded hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))
+          )}
+        </ul>
+
+        <p className="mt-4 text-xs text-slate-400">Tasks are saved in your browser (localStorage).</p>
+      </div>
+    </div>
+  );
+}
